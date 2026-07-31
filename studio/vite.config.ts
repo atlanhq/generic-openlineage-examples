@@ -33,6 +33,10 @@ const atlanDynamicProxy: Plugin = {
             k === 'x-atlan-target' ||
             k === 'connection' ||
             k === 'content-length' ||
+            // Never forward the browser's accept-encoding: Cloudflare will honor
+            // encodings (zstd) that Node <24 fetch can't decode, and we'd relay
+            // compressed bytes to the browser as if they were plain JSON.
+            k === 'accept-encoding' ||
             k.startsWith('sec-')
           ) {
             continue
@@ -52,6 +56,9 @@ const atlanDynamicProxy: Plugin = {
           if (
             k === 'transfer-encoding' ||
             k === 'content-encoding' ||
+            // fetch decompresses the body but keeps the original (compressed)
+            // content-length header; res.end() computes the real one.
+            k === 'content-length' ||
             k.startsWith('access-control')
           ) {
             return
